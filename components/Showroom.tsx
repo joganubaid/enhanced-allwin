@@ -8,7 +8,7 @@ import { makeMarbleCanvas } from "@/lib/marble-tex";
 /* Scroll-driven WebGL marble showroom (Gallery mode, Drama lighting — fixed).
    Ported from the design's showroom.js; Three.js r128 loaded dynamically client-side. */
 export function Showroom() {
-  const { t } = useI18n();
+  const { t, lhref } = useI18n();
   const stageRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLElement>(null);
@@ -194,6 +194,12 @@ export function Showroom() {
           const o = smooth(p, parseFloat(c.dataset.a || "0"), parseFloat(c.dataset.b || "0"));
           c.style.opacity = String(o);
           c.style.transform = `translateY(${(1 - o) * 26}px)`;
+          // The .chapters layer is pointer-events:none so scroll/parallax pass
+          // through to the scene. Re-enable hit-testing only on the chapter that's
+          // actually visible, so its CTA is tappable (the primary call-to-action on
+          // mobile, where the header nav is hidden) without a faded chapter stealing
+          // taps over the hero.
+          c.style.pointerEvents = o > 0.6 ? "auto" : "none";
         }
       };
       const onResize = () => {
@@ -310,7 +316,7 @@ export function Showroom() {
             <div className="holder">
               <p className="ch-eyebrow">{t("home.ctaEyebrow")}</p>
               <h2 className="ch-title">{t("home.ctaTitle")}</h2>
-              <Link className="btn btn-primary ch-cta" href="/contact"><span>{t("home.ctaBtn")}</span> →</Link>
+              <Link className="btn btn-primary ch-cta" href={lhref("/contact")}><span>{t("home.ctaBtn")}</span> →</Link>
             </div>
           </div>
         </div>
