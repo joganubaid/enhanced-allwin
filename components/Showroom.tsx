@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { makeMarbleCanvas } from "@/lib/marble-tex";
 
@@ -14,7 +14,28 @@ export function Showroom() {
   const railRef = useRef<HTMLElement>(null);
   const hintRef = useRef<HTMLDivElement>(null);
 
+  // Decide once, on mount, whether this device should run the heavy WebGL
+  // showroom. Phones (and browsers without WebGL) get a lightweight static hero
+  // instead: the GL scene is memory-heavy and its context gets reclaimed on
+  // mobile, which previously left the entire hero blank — the chapter text is
+  // opacity:0 until the GL scroll handler reveals it, so a failed or lost
+  // context hid everything. Desktop keeps the full experience.
+  const [enhance, setEnhance] = useState(false);
+
   useEffect(() => {
+    const hasWebGL = (() => {
+      try {
+        const c = document.createElement("canvas");
+        return !!(c.getContext("webgl") || c.getContext("experimental-webgl"));
+      } catch {
+        return false;
+      }
+    })();
+    setEnhance(window.innerWidth >= 768 && hasWebGL);
+  }, []);
+
+  useEffect(() => {
+    if (!enhance) return;
     let disposed = false;
     let cleanup = () => {};
 
@@ -22,20 +43,6 @@ export function Showroom() {
       const stage = stageRef.current;
       const track = trackRef.current;
       if (!stage || !track) return;
-
-      const webgl = (() => {
-        try {
-          const c = document.createElement("canvas");
-          return !!(c.getContext("webgl") || c.getContext("experimental-webgl"));
-        } catch {
-          return false;
-        }
-      })();
-      if (!webgl) {
-        const fb = stage.querySelector<HTMLElement>("#stage-fallback");
-        if (fb) fb.style.display = "grid";
-        return;
-      }
 
       // r128 API — typed loosely on purpose.
       const THREE = (await import("three")) as any;
@@ -47,9 +54,17 @@ export function Showroom() {
 
       const isMobile = window.innerWidth < 768;
 
-      const renderer = new THREE.WebGLRenderer({
-        antialias: true, alpha: false, powerPreference: "high-performance", preserveDrawingBuffer: true,
-      });
+      let renderer: any;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          antialias: true, alpha: false, powerPreference: "high-performance",
+        });
+      } catch {
+        // No GL context could be created (typically out of memory) — drop to the
+        // static hero so the page still shows its content.
+        setEnhance(false);
+        return;
+      }
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.outputEncoding = THREE.sRGBEncoding;
@@ -57,6 +72,14 @@ export function Showroom() {
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       stage.appendChild(renderer.domElement);
+
+      // If the GPU drops the context (common on mobile and on long-lived tabs),
+      // don't sit on a permanently blank canvas — fall back to the static hero.
+      const onContextLost = (e: Event) => {
+        e.preventDefault();
+        setEnhance(false);
+      };
+      renderer.domElement.addEventListener("webglcontextlost", onContextLost as EventListener, false);
 
       const scene = new THREE.Scene();
       const fog = new THREE.Fog(0xe7e4dc, 22, 90);
@@ -238,6 +261,7 @@ export function Showroom() {
 
       cleanup = () => {
         cancelAnimationFrame(raf);
+        renderer.domElement.removeEventListener("webglcontextlost", onContextLost as EventListener);
         window.removeEventListener("scroll", onScroll);
         window.removeEventListener("resize", onResize);
         window.removeEventListener("pointermove", onMove);
@@ -260,7 +284,30 @@ export function Showroom() {
       disposed = true;
       cleanup();
     };
-  }, []);
+  }, [enhance]);
+
+  // Static hero: shown on phones, on browsers without WebGL, and whenever the GL
+  // context fails or is lost. Plain DOM, no GPU — the content is always visible.
+  if (!enhance) {
+    return (
+      <section className="page-hero center marble-bg">
+        <div className="wrap">
+          <p className="eyebrow center">{t("home.tagline")}</p>
+          <h1 className="display" style={{ fontSize: "clamp(40px,9vw,90px)", marginTop: 16 }}>
+            Allwin<em style={{ fontStyle: "italic", color: "var(--brass)" }}> Marbles</em>
+          </h1>
+          <p className="lead" style={{ marginTop: 20, maxWidth: 540, marginInline: "auto" }}>
+            {t("home.heroLine")}
+          </p>
+          <div style={{ marginTop: 30 }}>
+            <Link className="btn btn-primary" href={lhref("/contact")}>
+              <span>{t("home.ctaBtn")}</span> →
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <>
