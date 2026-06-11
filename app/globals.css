@@ -65,7 +65,10 @@ ul { list-style: none; }
 
 /* ---------- Skip link ---------- */
 .skip-link {
-  position: absolute; left: -9999px; top: 0; z-index: 300;
+  /* Hidden off the TOP, not the left: in RTL documents leftward overflow is the
+     scroll direction, so left:-9999px made the Arabic page ~10000px wide and
+     mobile browsers expanded the layout viewport 4x (exploding the WebGL hero). */
+  position: absolute; left: 0; top: -9999px; z-index: 300;
   padding: 12px 18px; background: var(--ink); color: var(--cream);
   font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
   border-radius: 2px;
