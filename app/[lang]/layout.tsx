@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { Cormorant_Garamond, Hanken_Grotesk, Amiri } from "next/font/google";
 import "../globals.css";
 import "../pages.css";
 import { siteConfig } from "@/lib/config";
@@ -17,6 +18,29 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 export function generateStaticParams() {
   return LOCALES.map((lang) => ({ lang }));
 }
+
+/* Self-hosted via next/font — replaces the render-blocking Google Fonts @import.
+   Each is exposed as a CSS variable consumed by the design tokens in globals.css. */
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-cormorant",
+  display: "swap",
+});
+const hanken = Hanken_Grotesk({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-hanken",
+  display: "swap",
+});
+const amiri = Amiri({
+  subsets: ["arabic"],
+  weight: ["400", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-amiri",
+  display: "swap",
+});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -148,7 +172,7 @@ export default async function LangLayout({
   const dir = dirFor(lang);
 
   return (
-    <html lang={lang} dir={dir} suppressHydrationWarning>
+    <html lang={lang} dir={dir} suppressHydrationWarning className={`${cormorant.variable} ${hanken.variable} ${amiri.variable}`}>
       <body suppressHydrationWarning>
         <a href="#main" className="skip-link">Skip to content</a>
         <I18nProvider lang={lang}>

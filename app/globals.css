@@ -2,7 +2,8 @@
    ALLWIN MARBLES — "Quarried Luxury" Design System
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Hanken+Grotesk:wght@300;400;500;600;700&family=Amiri:ital,wght@0,400;0,700;1,400&display=swap');
+/* Fonts are self-hosted via next/font in app/[lang]/layout.tsx and exposed as
+   --font-cormorant / --font-hanken / --font-amiri. No render-blocking @import. */
 
 /* ---------- Tokens ---------- */
 :root {
@@ -24,9 +25,9 @@
   --maxw: 1280px;
   --gutter: clamp(20px, 5vw, 72px);
 
-  --serif: "Cormorant Garamond", Georgia, serif;
-  --sans:  "Hanken Grotesk", system-ui, sans-serif;
-  --arab:  "Amiri", serif;
+  --serif: var(--font-cormorant), Georgia, serif;
+  --sans:  var(--font-hanken), system-ui, sans-serif;
+  --arab:  var(--font-amiri), serif;
   --mono:  ui-monospace, "SF Mono", "DM Mono", Menlo, monospace;
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
